@@ -60,5 +60,12 @@
     "62a03c61-b196-4b29-a4dc-7a6a2982af4a": {
       "ASTRAVISTA BABY#WOO": "StrikerKaan#KK69"
     }
-  }
+  },
+  "handovers": [
+    {
+      "account": "craxs#1905",
+      "before": "2026-11-28T22:14:00Z",
+      "as": "ataarslan"
+    }
+  ]
 }
