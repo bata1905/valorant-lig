@@ -79,6 +79,33 @@ async function loadAssets() {
 }
 
 // Aynı kişinin farklı hesaplarını/isimlerini birleştirir. config.json: "aliases": {"EskiIsim": "YeniIsim#TAG"}
+// Bir maçta başkasının hesabından oynayanlar: config.json "match_swaps": {"maç id": {"hesap#tag": "gerçek oyuncu#tag"}}
+function applyMatchSwaps(matches, swaps) {
+  if (!Object.keys(swaps).length) return;
+  const byName = {};
+  matches.forEach((m) => m.players.forEach((p) => {
+    const k = (p.n + '#' + p.t).toLowerCase();
+    if (!byName[k] || String(byName[k].p).startsWith('tr:')) byName[k] = { p: p.p, n: p.n, t: p.t };
+  }));
+  matches.forEach((m) => {
+    const sw = swaps[m.id];
+    if (!sw) return;
+    const map = {};
+    Object.entries(sw).forEach(([from, to]) => {
+      const a = m.players.find((p) => (p.n + '#' + p.t).toLowerCase() === from.toLowerCase());
+      const b = byName[to.toLowerCase()];
+      if (a && b) map[a.p] = b;
+    });
+    const r = (id) => (map[id] ? map[id].p : id);
+    m.players.forEach((p) => { if (map[p.p]) { const b = map[p.p]; p.p = b.p; p.n = b.n; p.t = b.t; } });
+    m.kills.forEach((k) => { k.k = r(k.k); k.v = r(k.v); k.a = (k.a || []).map(r); });
+    m.rounds.forEach((rd) => {
+      rd.ps = r(rd.ps); rd.df = r(rd.df);
+      if (rd.lv) { const lv = {}; Object.entries(rd.lv).forEach(([id, v]) => (lv[r(id)] = v)); rd.lv = lv; }
+    });
+  });
+}
+
 function applyAliases(matches, aliases) {
   const byName = {}; // isim (küçük harf) -> {p, n, t}
   matches.forEach((m) => m.players.forEach((p) => {
@@ -121,6 +148,7 @@ async function init() {
     // Deathmatch gibi iki takımlı olmayan modlar da sayılmaz
     d.matches = d.matches.filter((m) => m.players.length >= (cfg.min_players || 7) && Object.keys(m.teams || {}).length === 2);
     applyAliases(d.matches, cfg.aliases || {});
+    applyMatchSwaps(d.matches, cfg.match_swaps || {});
   } catch (e) {
     app.innerHTML = '<div class="loading">Veri henüz yok. Toplayıcı ilk kez çalıştığında burada görünecek.</div>';
     return;
