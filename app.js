@@ -80,6 +80,28 @@ async function loadAssets() {
 
 // Aynı kişinin farklı hesaplarını/isimlerini birleştirir. config.json: "aliases": {"EskiIsim": "YeniIsim#TAG"}
 // Bir maçta başkasının hesabından oynayanlar: config.json "match_swaps": {"maç id": {"hesap#tag": "gerçek oyuncu#tag"}}
+// Hesap el değiştirdiğinde: config.json "handovers": [{"account": "isim#tag", "before": "ISO tarih", "as": "eski sahibinin adı"}]
+// O tarihten önceki maçlar eski sahibinin ayrı profiline yazılır, hesap o tarihten sonra sıfırdan başlar.
+// Eski sahip ileride yeni hesap açarsa "aliases" ile {"eski sahibinin adı": "yeni hesap#tag"} bağlanır.
+function applyHandovers(matches, list) {
+  list.forEach((h) => {
+    const nid = 'ho:' + h.as.toLowerCase();
+    matches.forEach((m) => {
+      if (m.start >= h.before) return;
+      const pl = m.players.find((p) => (p.n + '#' + p.t).toLowerCase() === h.account.toLowerCase());
+      if (!pl) return;
+      const old = pl.p;
+      pl.p = nid; pl.n = h.as; pl.t = '';
+      const r = (id) => (id === old ? nid : id);
+      m.kills.forEach((k) => { k.k = r(k.k); k.v = r(k.v); k.a = (k.a || []).map(r); });
+      m.rounds.forEach((rd) => {
+        rd.ps = r(rd.ps); rd.df = r(rd.df);
+        if (rd.lv && old in rd.lv) { rd.lv[nid] = rd.lv[old]; delete rd.lv[old]; }
+      });
+    });
+  });
+}
+
 function applyMatchSwaps(matches, swaps) {
   if (!Object.keys(swaps).length) return;
   const byName = {};
@@ -147,6 +169,7 @@ async function init() {
     // Çok küçük maçlar (3v3 gibi) lige sayılmaz; 4v3 ve üstü sayılır
     // Deathmatch gibi iki takımlı olmayan modlar da sayılmaz
     d.matches = d.matches.filter((m) => m.players.length >= (cfg.min_players || 7) && Object.keys(m.teams || {}).length === 2);
+    applyHandovers(d.matches, cfg.handovers || []);
     applyAliases(d.matches, cfg.aliases || {});
     applyMatchSwaps(d.matches, cfg.match_swaps || {});
   } catch (e) {
@@ -295,7 +318,7 @@ function vPlayer(id) {
   app.innerHTML = `
     <div class="hero">
       ${photoOf(p) ? `<img class="ph" src="${esc(photoOf(p))}" alt="">` : p.favAgent && S.assets.agents[p.favAgent] ? `<img src="${S.assets.agents[p.favAgent].icon}">` : ''}
-      <div><h1 style="margin:0">${esc(p.name)} <span class="tag">#${esc(p.tag)}</span></h1>
+      <div><h1 style="margin:0">${esc(p.name)} ${p.tag ? `<span class="tag">#${esc(p.tag)}</span>` : ""}</h1>
       <div class="muted">${rank ? rank + '. sırada' : 'Misafir oyuncu'}, ${p.games} maç ${formHtml(p.form)}</div></div>
       <div style="margin-left:auto;text-align:right"><div class="big">${f1(safe(p.puuid))}</div><div class="muted">güç (temkinli OVR), lig puanı ${f0(p.rating)}</div></div>
     </div>
