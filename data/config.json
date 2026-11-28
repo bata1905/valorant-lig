@@ -55,5 +55,10 @@
       "color": "#ff4655",
       "style": "hud"
     }
+  },
+  "match_swaps": {
+    "8ece29bc-6d97-4ccb-b2e3-ba07e2c9198d": {
+      "ASTRAVISTA BABY#WOO": "StrikerKaan#KK69"
+    }
   }
 }
