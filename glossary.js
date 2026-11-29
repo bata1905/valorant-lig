@@ -141,6 +141,41 @@ function annotateGlossary(root) {
     }
   });
 }
+// Lig puanı dökümü: maç sayfasındaki puana dokununca
+function showRatingBreakdown(mid, pid, anchor) {
+  const m = S.st.matches.find((x) => x.id === mid);
+  const r = m && m._ratingParts && m._ratingParts[pid];
+  if (!r) return;
+  const sg = (v) => `<b class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${f1(v)}</b>`;
+  const row = (l, v, why) => `<div class="rb-row"><span>${l}<small>${why}</small></span>${sg(v)}</div>`;
+  const perf = r.kill + r.dmg + r.kast + r.fb;
+  let html = `<div class="gl-t">${esc(nm(pid))}: ${r.total >= 0 ? '+' : ''}${f1(r.total)} puan</div><div class="gl-b">
+    <div class="rb-h">Performans (lobi ortalamasına göre)</div>
+    ${row('Kill', r.kill, `${r.k} kill, öldürülenlerin gücüne göre ağırlıklı`)}
+    ${row('Hasar', r.dmg, `raund başı ${f0(r.adr)}, lobi ortalaması ${f0(r.avgAdr)}`)}
+    ${row('KAST', r.kast, `%${f0(r.kastPct)}, lobi ortalaması %${f0(r.avgKastPct)}`)}
+    ${row('İlk kan / ilk ölüm', r.fb, `${r.fbN} ilk kan, ${r.fdN} ilk ölüm`)}
+    <div class="rb-row rb-sum"><span>Performans toplamı</span>${sg(perf)}</div>
+    <div class="rb-h">Sonuç</div>
+    ${r.completed ? row(r.won ? 'Galibiyet bonusu' : 'Mağlubiyet', r.win, `maç öncesi kazanma şansı %${Math.round(100 * r.prob)}${r.won ? ', ne kadar az şans o kadar çok bonus' : ', favoriyken kaybetmek daha çok götürür'}`) : '<div class="rb-row"><span>Yarıda kalan maç<small>galibiyet bonusu yok</small></span><b>0</b></div>'}`;
+  if (r.clamped !== r.raw) html += row('Sınır', r.clamped - r.raw, 'bir maçta en fazla ±40 puan');
+  if (r.weight < 1) html += row('Kısa maç', r.total - r.clamped, `${r.rounds} raund oynandı, 20 raundun %${Math.round(100 * r.weight)}'i kadar sayılır`);
+  html += `<div class="rb-row rb-sum rb-total"><span>Toplam</span>${sg(r.total)}</div></div><button type="button" class="gl-x" aria-label="Kapat">×</button>`;
+  openPop(html, anchor);
+}
+function openPop(html, anchor) {
+  let box = document.getElementById('gl-pop');
+  if (!box) { box = document.createElement('div'); box.id = 'gl-pop'; box.setAttribute('role', 'dialog'); document.body.appendChild(box); }
+  box.innerHTML = html; box.hidden = false;
+  const mobile = window.innerWidth < 700;
+  box.classList.toggle('sheet', mobile);
+  if (!mobile && anchor) {
+    const rc = anchor.getBoundingClientRect(), w = 340;
+    box.style.left = Math.min(window.innerWidth - w - 12, Math.max(12, rc.left - w + rc.width)) + 'px';
+    box.style.top = Math.max(12, Math.min(window.innerHeight - box.offsetHeight - 12, rc.bottom + 8)) + 'px';
+  } else { box.style.left = ''; box.style.top = ''; }
+  box.querySelector('.gl-x').onclick = hideGlossary;
+}
 function showGlossary(key, anchor) {
   const [title, body] = GLOSSARY[key];
   let box = document.getElementById('gl-pop');
@@ -164,6 +199,8 @@ function showGlossary(key, anchor) {
 function hideGlossary() { const b = document.getElementById('gl-pop'); if (b) b.hidden = true; }
 
 document.addEventListener('click', (e) => {
+  const dl = e.target.closest('.dl-btn');
+  if (dl) { e.preventDefault(); e.stopPropagation(); showRatingBreakdown(dl.dataset.m, dl.dataset.p, dl); return; }
   if (e.target.closest('.gl-q') || e.target.closest('.gl')) return; // kendi dinleyicileri açar
   if (!e.target.closest('#gl-pop')) hideGlossary();
 }, true);

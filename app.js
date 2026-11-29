@@ -733,7 +733,7 @@ function vMatch(id) {
         { key: 'k', label: 'K' }, { key: 'd', label: 'D' }, { key: 'a', label: 'A' },
         { key: 'dd', label: 'Hasar', opt: true }, { key: 'hsp', label: 'HS%', opt: true, fmt: (r) => pct(r.hsp) },
         { key: 'fb', label: 'İK', opt: true, title: 'İlk kan', val: (r) => r.e.fb, fmt: (r) => r.e.fb },
-        { key: 'dl', label: 'Puan', fmt: (r) => (r.dl == null ? '–' : `<span class="${r.dl >= 0 ? 'up' : 'down'}">${r.dl >= 0 ? '+' : ''}${f1(r.dl)}</span>`) },
+        { key: 'dl', label: 'Puan', fmt: (r) => (r.dl == null ? '–' : `<button type="button" class="dl-btn ${r.dl >= 0 ? 'up' : 'down'}" data-m="${esc(m.id)}" data-p="${esc(r.p)}" aria-label="Puan dökümü">${r.dl >= 0 ? '+' : ''}${f1(r.dl)}</button>`) },
       ], rows, { sort: 'imp' })}</div>`;
   };
   const team = {}; m.players.forEach((p) => (team[p.p] = p.team));

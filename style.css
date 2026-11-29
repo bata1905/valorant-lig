@@ -271,3 +271,14 @@ canvas.wrapped{width:100%;max-width:432px;height:auto;display:block;margin-top:1
 #gl-pop .gl-x{position:absolute;top:8px;right:10px;background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1}
 
 @media (hover:none){.gl-q{width:22px;height:22px;line-height:20px;font-size:12px;border-color:var(--led);color:var(--text)}}
+
+/* Puan dökümü */
+.dl-btn{background:none;border:none;border-bottom:1px dotted currentColor;font:inherit;font-variant-numeric:tabular-nums;padding:0;cursor:pointer;-webkit-tap-highlight-color:rgba(255,70,85,.25)}
+.dl-btn.up{color:var(--win)} .dl-btn.down{color:var(--loss)}
+#gl-pop .rb-h{margin:10px 0 4px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+#gl-pop .rb-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);align-items:baseline}
+#gl-pop .rb-row small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+#gl-pop .rb-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#gl-pop .rb-sum{border-bottom:none}
+#gl-pop .rb-total{border-top:2px solid var(--line);margin-top:4px;font-weight:700}
+#gl-pop .up{color:var(--win)} #gl-pop .down{color:var(--loss)}

@@ -310,8 +310,20 @@
           + 0.12 * (e.kast / roundsTotal / avgKast) + 0.08 * (1 + (3 * (e.fb - e.fd)) / roundsTotal);
         m._impact[p.p] = impact;
         let delta = RATING_SCALE * (impact - 1);
-        if (m.completed && winner) delta += WIN_BONUS * ((p.team === winner ? 1 : 0) - m._winProb[p.team]) * 2;
+        const winPart = m.completed && winner ? WIN_BONUS * ((p.team === winner ? 1 : 0) - m._winProb[p.team]) * 2 : 0;
+        delta += winPart;
+        const raw = delta;
         delta = Math.max(-40, Math.min(40, delta)) * weight;
+        // Puanın nereden geldiği (etki = 1 + Σ ağırlık × (oyuncu/lobi − 1), dolayısıyla parçalar tam toplanır)
+        (m._ratingParts = m._ratingParts || {})[p.p] = {
+          kill: RATING_SCALE * 0.55 * (m._wk[p.p] / avgWk - 1),
+          dmg: RATING_SCALE * 0.25 * (p.dd / roundsTotal / avgAdr - 1),
+          kast: RATING_SCALE * 0.12 * (e.kast / roundsTotal / avgKast - 1),
+          fb: RATING_SCALE * 0.08 * ((3 * (e.fb - e.fd)) / roundsTotal),
+          win: winPart, won: p.team === winner, prob: m._winProb[p.team], completed: !!(m.completed && winner),
+          raw, clamped: Math.max(-40, Math.min(40, raw)), weight, total: delta, rounds: roundsTotal,
+          k: p.k, fbN: e.fb, fdN: e.fd, adr: p.dd / roundsTotal, avgAdr, kastPct: (100 * e.kast) / roundsTotal, avgKastPct: 100 * avgKast,
+        };
         s.rating += delta;
         s.impactSum = (s.impactSum || 0) + impact;
         s.impHist = s.impHist || [];
