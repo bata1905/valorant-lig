@@ -102,6 +102,51 @@ function applyHandovers(matches, list) {
   });
 }
 
+// Biri düşüp maç yeniden açıldığında iki maçı tek maç yapar:
+// config.json "match_merges": [["ilk maç id", "devam maçı id"]]. Skorlar, raundlar ve istatistikler toplanır.
+// Takımlar oyunculara bakılarak eşleştirilir (devam maçında renkler değişmiş olabilir).
+function applyMatchMerges(matches, merges) {
+  if (!merges.length) return matches;
+  const drop = new Set();
+  merges.forEach(([ida, idb]) => {
+    const A = matches.find((m) => m.id === ida), B = matches.find((m) => m.id === idb);
+    if (!A || !B) return;
+    // B'nin takım renklerini A'ya çevir: oyuncuların çoğunluğu hangi takımdaysa
+    const tA = {}; A.players.forEach((p) => (tA[p.p] = p.team));
+    const votes = {};
+    B.players.forEach((p) => { if (tA[p.p]) { const v = (votes[p.team] = votes[p.team] || {}); v[tA[p.p]] = (v[tA[p.p]] || 0) + 1; } });
+    const tmap = {};
+    Object.keys(B.teams).forEach((t) => { const v = votes[t] || {}; tmap[t] = Object.keys(v).sort((x, y) => v[y] - v[x])[0]; });
+    const bt = Object.keys(B.teams);
+    if (bt.length === 2 && (!tmap[bt[0]] || tmap[bt[0]] === tmap[bt[1]])) {
+      const at = Object.keys(A.teams);
+      if (tmap[bt[0]] && tmap[bt[0]] === tmap[bt[1]]) tmap[bt[1]] = at.find((x) => x !== tmap[bt[0]]);
+      else { tmap[bt[1]] = tmap[bt[1]] || at[1]; tmap[bt[0]] = at.find((x) => x !== tmap[bt[1]]); }
+    }
+    const T = (t) => tmap[t] || t;
+    const off = A.rounds.length;
+    // oyuncular
+    const sum = ['sc', 'k', 'd', 'a', 'hs', 'bs', 'ls', 'dd', 'dr'];
+    B.players.forEach((pb) => {
+      const pa = A.players.find((x) => x.p === pb.p);
+      if (pa) sum.forEach((f) => (pa[f] = (pa[f] || 0) + (pb[f] || 0)));
+      else A.players.push({ ...pb, team: T(pb.team) });
+    });
+    // raundlar ve kill'ler
+    B.rounds.forEach((rd) => A.rounds.push({ ...rd, w: rd.w ? T(rd.w) : rd.w }));
+    B.kills.forEach((k) => A.kills.push({ ...k, r: k.r + off, pl: k.pl ? k.pl.map(([i, x, y]) => { const id = B.players[i] && B.players[i].p; const j = A.players.findIndex((q) => q.p === id); return [j, x, y]; }).filter((z) => z[0] >= 0) : k.pl }));
+    // skor ve sonuç: devam maçı belirler
+    Object.entries(B.teams).forEach(([t, v]) => {
+      const a = (A.teams[T(t)] = A.teams[T(t)] || { won: false, rw: 0 });
+      a.rw += v.rw || 0; a.won = !!v.won;
+    });
+    A.completed = !!B.completed;
+    A.merged = true;
+    drop.add(B.id);
+  });
+  return matches.filter((m) => !drop.has(m.id));
+}
+
 function applyMatchSwaps(matches, swaps) {
   if (!Object.keys(swaps).length) return;
   const byName = {};
@@ -115,7 +160,7 @@ function applyMatchSwaps(matches, swaps) {
     const map = {};
     Object.entries(sw).forEach(([from, to]) => {
       const a = m.players.find((p) => (p.n + '#' + p.t).toLowerCase() === from.toLowerCase());
-      const b = byName[to.toLowerCase()];
+      const b = byName[to.toLowerCase()] || byName[to.toLowerCase() + '#'] || Object.values(byName).find((x) => x.n.toLowerCase() === to.toLowerCase());
       if (a && b) map[a.p] = b;
     });
     const r = (id) => (map[id] ? map[id].p : id);
@@ -172,11 +217,26 @@ async function init() {
     applyHandovers(d.matches, cfg.handovers || []);
     applyAliases(d.matches, cfg.aliases || {});
     applyMatchSwaps(d.matches, cfg.match_swaps || {});
+    d.matches = applyMatchMerges(d.matches, cfg.match_merges || []);
   } catch (e) {
     app.innerHTML = '<div class="loading">Veri henüz yok. Toplayıcı ilk kez çalıştığında burada görünecek.</div>';
     return;
   }
   S.st = V.compute(S.data.matches, { minGames: S.cfg.league_min_games || 3 });
+  // Kaydedilmemiş maçlardaki anlar (Riot yarıda kalan maçı kaydetmediğinde):
+  // config.json "manual_events": [{"player": "isim#tag", "type": "clutch", "vs": 3, "won": true, "date": "2026-12-06", "note": "..."}]
+  // Sadece clutch sayılarına ve rozetlere eklenir; lig puanı ve etki değişmez.
+  (S.cfg.manual_events || []).forEach((ev) => {
+    const p = Object.values(S.st.players).find((q) => (q.name + '#' + q.tag).toLowerCase() === ev.player.toLowerCase() || q.name.toLowerCase() === ev.player.toLowerCase());
+    if (!p) return;
+    (p.manual = p.manual || []).push(ev);
+    if (ev.type === 'clutch') { p.clutchAtt++; if (ev.won) { p.clutchWon++; if ((ev.vs || 1) >= 3) p.clutchBig = (p.clutchBig || 0) + 1; } }
+    if (ev.k || ev.d) {
+      p.kills += ev.k || 0; p.deaths += ev.d || 0;
+      p.kd = p.kills / Math.max(1, p.deaths);
+      p.kpr = p.kills / Math.max(1, p.rounds);
+    }
+  });
   S._attrs = null; S._nightAw = null;
   // Elle güç düzeltmesi: "isim#tag" -> OVR farkı (ör. pingli oynadığı dönem yüzünden düşük görünen oyuncu)
   const adj = {};
@@ -330,6 +390,7 @@ function vPlayer(id) {
     </div>
     ${duelCards(p)}
     ${econCards(p)}
+    ${(p.manual || []).length ? `<div class="card section"><h3>Kaydedilmemiş maçlardan</h3>${p.manual.map((ev) => `<div class="muted">${esc(dateTR(ev.date))}: ${ev.type === 'clutch' ? `1v${ev.vs || 1} clutch ${ev.won ? 'kazandı' : 'kaybetti'}` : esc(ev.type)}${ev.k || ev.d ? `, ${ev.k || 0} kill / ${ev.d || 0} ölüm` : ''}${ev.note ? `, ${esc(ev.note)}` : ''}</div>`).join('')}<div class="muted" style="margin-top:6px;font-size:13px">Riot yarıda kalan maçı kaydetmediği için elle eklendi. Kill, ölüm, clutch ve rozetlere işler; lig puanını ve etkiyi değiştirmez.</div></div>` : ''}
     <div class="section"><h2>Rozetler</h2>${badges.length ? `<div style="margin-bottom:12px">${badges.map((b) => `<span class="badge">${b}</span>`).join('')}</div>` : ''}${badgeCollection(p)}</div>
     <div class="grid g2 section">
       <div class="card"><h3>Ezeli düşman</h3>${p.nemesis ? `<div class="stat"><span class="v">${pLink(p.nemesis.p)}</span><span class="muted">seni ${p.nemesis.n} kez öldürdü</span></div>` : '–'}</div>
@@ -744,7 +805,7 @@ function vMatch(id) {
     return `<div style="margin-top:10px"><b>Raund ${r + 1}</b> <span class="muted">${rd.w ? (rd.w === 'Red' ? 'Kırmızı kazandı' : 'Mavi kazandı') : ''}${rd.res ? ', ' + esc(rd.res) : ''}</span></div>` +
       ks.map((k) => `<div><span class="w">${(k.t / 1000).toFixed(0)}sn</span><span class="team-${team[k.k]}">${esc(nm(k.k))}</span><span class="muted">[${esc(k.w)}]${k._ambush ? ' 🐀' : ''}</span><span class="team-${team[k.v]}">${esc(nm(k.v))}</span></div>`).join('');
   }).join('');
-  app.innerHTML = `<div class="hero"><div><h1 style="margin:0">${esc(m.map)}</h1><div class="muted">${dateTR(m.start)}, ${timeTR(m.start)}${m.ff ? ', FF ile bitti (oynanan raund oranında sayılır)' : m.completed ? '' : ', yarıda kaldı (raund oranında sayılır)'}</div></div>
+  app.innerHTML = `<div class="hero"><div><h1 style="margin:0">${esc(m.map)}</h1><div class="muted">${dateTR(m.start)}, ${timeTR(m.start)}${m.merged ? ', biri düştüğü için iki parça halinde oynandı, tek maç sayılır' : ''}${m.ff ? ', FF ile bitti (oynanan raund oranında sayılır)' : m.completed ? '' : ', yarıda kaldı (raund oranında sayılır)'}</div></div>
       <div style="margin-left:auto" class="big">${tids.map((t) => `<span class="team-${t}">${m.teams[t].rw}</span>`).join(' : ')}</div></div>
     <div class="board" style="grid-template-columns:1fr;margin-bottom:18px"><div class="verdicts" style="border-top:none">${verdictHtml(m)}</div></div>
     <div class="grid g2">${tids.map(board).join('')}</div>
