@@ -1,7 +1,8 @@
 {
   "seed_players": [
     "Bata1905#1905",
-    "StrikerKaan#KK69"
+    "StrikerKaan#KK69",
+    "PUNISHER#SBEU"
   ],
   "collect_min_games": 2,
   "league_min_games": 5,
@@ -44,7 +45,8 @@
   "aliases": {
     "GsSelozZ": "selobalaban#03786",
     "Sinobutcu": "Butcu#4810",
-    "AA17#BRKD": "ataarslan"
+    "AA17#BRKD": "ataarslan",
+    "PUNISHER#WBHA": "PUNISHER#SBEU"
   },
   "min_players": 7,
   "team_adjust": {},
@@ -52,7 +54,7 @@
     "Bata1905#1905": "assets/bata1905.jpg"
   },
   "card_looks": {
-    "PUNISHER#WBHA": {
+    "PUNISHER#SBEU": {
       "color": "#ff4655",
       "style": "hud"
     }
