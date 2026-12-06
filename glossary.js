@@ -7,7 +7,7 @@ const GLOSSARY = {
   'genel güç (ovr)': 'genel güç',
   'ovr': 'genel güç',
   'lig puanı': ['Lig puanı', 'Satranç Elo\'su gibi maçtan maça biriken puan. Herkes 1000 ile başlar. Her maçta lobi ortalamasından iyi oynayan puan kazanır, kötü oynayan kaybeder. Kazanmak küçük bir bonus getirir: güçlü görülen takımı yenen daha çok, favoriyken kazanan daha az alır. Bir maçta en fazla ±40 puan değişir. Yarıda kalan maçlar oynanan raund oranında sayılır. Yanındaki küçük sayı son gece kazanılan veya kaybedilen puandır.'],
-  'etki': ['Etki', 'Bir maçtaki performansın lobi ortalamasına oranı. 1.00 o maçtaki ortalama oyuncu demek, 1.30 ortalamanın %30 üstü. Dört şeyden oluşur: kill (%55, öldürülen oyuncu ne kadar iyiyse kill o kadar değerli), raund başına hasar (%25), KAST (%12) ve ilk kan/ilk ölüm dengesi (%8). Takımın kazanıp kaybetmesi Etki\'yi değiştirmez, kötü takıma düşen oyuncu cezalandırılmaz.'],
+  'etki': ['Etki', 'Bir maçtaki performansın lobi ortalamasına oranı. 1.00 o maçtaki ortalama oyuncu demek, 1.30 ortalamanın %30 üstü. Beş şeyden oluşur: kill (%48, öldürülen oyuncu ne kadar iyiyse kill o kadar değerli), raund başına hasar (%22), kazanılan clutch\'lar (%12), KAST (%11) ve ilk kan/ilk ölüm dengesi (%7). Clutch\'ın değeri adam farkıyla katlanır: 1v1 1 puan, 1v2 2, 1v3 3.5, 1v4 5, 1v5 7. Bu puanlar lobi ortalamasıyla karşılaştırılır. Takımın kazanıp kaybetmesi Etki\'yi değiştirmez, kötü takıma düşen oyuncu cezalandırılmaz.'],
   'ort. etki': 'etki',
   'gidişat': ['Gidişat', 'Lig puanının maç maç nasıl değiştiğini gösteren küçük grafik. Yukarı gidiyorsa oyuncu son maçlarda puan topluyor demektir.'],
   'form': ['Form', 'Son 8 maçın sonucu, soldan sağa eskiden yeniye. Yeşil galibiyet, kırmızı mağlubiyet.'],
@@ -148,13 +148,14 @@ function showRatingBreakdown(mid, pid, anchor) {
   if (!r) return;
   const sg = (v) => `<b class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${f1(v)}</b>`;
   const row = (l, v, why) => `<div class="rb-row"><span>${l}<small>${why}</small></span>${sg(v)}</div>`;
-  const perf = r.kill + r.dmg + r.kast + r.fb;
+  const perf = r.kill + r.dmg + r.kast + r.fb + (r.rc || 0);
   let html = `<div class="gl-t">${esc(nm(pid))}: ${r.total >= 0 ? '+' : ''}${f1(r.total)} puan</div><div class="gl-b">
     <div class="rb-h">Performans (lobi ortalamasına göre)</div>
     ${row('Kill', r.kill, `${r.k} kill, öldürülenlerin gücüne göre ağırlıklı`)}
     ${row('Hasar', r.dmg, `raund başı ${f0(r.adr)}, lobi ortalaması ${f0(r.avgAdr)}`)}
     ${row('KAST', r.kast, `%${f0(r.kastPct)}, lobi ortalaması %${f0(r.avgKastPct)}`)}
     ${row('İlk kan / ilk ölüm', r.fb, `${r.fbN} ilk kan, ${r.fdN} ilk ölüm`)}
+    ${row('Clutch', r.rc || 0, `${r.clutchN || 0} clutch kazandı (${f1(r.rcPts || 0)} clutch puanı, 1v1=1, 1v2=2, 1v3=3.5), lobiye göre`)}
     <div class="rb-row rb-sum"><span>Performans toplamı</span>${sg(perf)}</div>
     <div class="rb-h">Sonuç</div>
     ${r.completed ? row(r.won ? 'Galibiyet bonusu' : 'Mağlubiyet', r.win, `maç öncesi kazanma şansı %${Math.round(100 * r.prob)}${r.won ? ', ne kadar az şans o kadar çok bonus' : ', favoriyken kaybetmek daha çok götürür'}`) : '<div class="rb-row"><span>Yarıda kalan maç<small>galibiyet bonusu yok</small></span><b>0</b></div>'}`;
