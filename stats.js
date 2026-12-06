@@ -315,10 +315,10 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
       });
       for (const p of m.players) {
         const s = P[p.p], e = m._extra[p.p];
-        // Etki: kill %48, hasar %22, KAST %11, ilk kan/ilk ölüm %7, clutch katkısı %12 (1v1=1, 1v2=2, 1v3=3.5, 1v4=5, 1v5=7)
-        const impact = 0.48 * (m._wk[p.p] / avgWk) + 0.22 * (p.dd / roundsTotal / avgAdr)
-          + 0.11 * (e.kast / roundsTotal / avgKast) + 0.07 * (1 + (3 * (e.fb - e.fd)) / roundsTotal)
-          + 0.12 * rcRel(p.p);
+        // Etki: kill %43, hasar %20, KAST %10, ilk kan/ilk ölüm %7, clutch katkısı %20 (1v1=1, 1v2=2, 1v3=3.5, 1v4=5, 1v5=7)
+        const impact = 0.43 * (m._wk[p.p] / avgWk) + 0.20 * (p.dd / roundsTotal / avgAdr)
+          + 0.10 * (e.kast / roundsTotal / avgKast) + 0.07 * (1 + (3 * (e.fb - e.fd)) / roundsTotal)
+          + 0.20 * rcRel(p.p);
         m._impact[p.p] = impact;
         let delta = RATING_SCALE * (impact - 1);
         const winPart = m.completed && winner ? WIN_BONUS * ((p.team === winner ? 1 : 0) - m._winProb[p.team]) * 2 : 0;
@@ -327,11 +327,11 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
         delta = Math.max(-40, Math.min(40, delta)) * weight;
         // Puanın nereden geldiği (etki = 1 + Σ ağırlık × (oyuncu/lobi − 1), dolayısıyla parçalar tam toplanır)
         (m._ratingParts = m._ratingParts || {})[p.p] = {
-          kill: RATING_SCALE * 0.48 * (m._wk[p.p] / avgWk - 1),
-          dmg: RATING_SCALE * 0.22 * (p.dd / roundsTotal / avgAdr - 1),
-          kast: RATING_SCALE * 0.11 * (e.kast / roundsTotal / avgKast - 1),
+          kill: RATING_SCALE * 0.43 * (m._wk[p.p] / avgWk - 1),
+          dmg: RATING_SCALE * 0.20 * (p.dd / roundsTotal / avgAdr - 1),
+          kast: RATING_SCALE * 0.10 * (e.kast / roundsTotal / avgKast - 1),
           fb: RATING_SCALE * 0.07 * ((3 * (e.fb - e.fd)) / roundsTotal),
-          rc: RATING_SCALE * 0.12 * (rcRel(p.p) - 1), clutchN: e.clutch, soldN: e.sold, rcPts: e.rc,
+          rc: RATING_SCALE * 0.20 * (rcRel(p.p) - 1), clutchN: e.clutch, soldN: e.sold, rcPts: e.rc,
           win: winPart, won: p.team === winner, prob: m._winProb[p.team], completed: !!(m.completed && winner),
           raw, clamped: Math.max(-40, Math.min(40, raw)), weight, total: delta, rounds: roundsTotal,
           k: p.k, fbN: e.fb, fdN: e.fd, adr: p.dd / roundsTotal, avgAdr, kastPct: (100 * e.kast) / roundsTotal, avgKastPct: 100 * avgKast,
