@@ -159,7 +159,7 @@ function showRatingBreakdown(mid, pid, anchor) {
     <div class="rb-h">Sonuç</div>
     ${r.completed ? row(r.won ? 'Galibiyet bonusu' : 'Mağlubiyet', r.win, `maç öncesi kazanma şansı %${Math.round(100 * r.prob)}${r.won ? ', ne kadar az şans o kadar çok bonus' : ', favoriyken kaybetmek daha çok götürür'}`) : '<div class="rb-row"><span>Yarıda kalan maç<small>galibiyet bonusu yok</small></span><b>0</b></div>'}`;
   if (r.clamped !== r.raw) html += row('Sınır', r.clamped - r.raw, 'bir maçta en fazla ±40 puan');
-  if (r.weight < 1) html += row('Kısa maç', r.total - r.clamped, `${r.rounds} raund oynandı, 20 raundun %${Math.round(100 * r.weight)}'i kadar sayılır`);
+  if (r.weight < 1) html += row('Yarıda kalan maç', r.total - r.clamped, `${r.rounds} raund oynandı, 20 raundun %${Math.round(100 * r.weight)}'i kadar sayılır`);
   html += `<div class="rb-row rb-sum rb-total"><span>Toplam</span>${sg(r.total)}</div></div><button type="button" class="gl-x" aria-label="Kapat">×</button>`;
   openPop(html, anchor);
 }

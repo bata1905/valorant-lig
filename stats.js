@@ -291,7 +291,9 @@
       const avgWk = m.players.reduce((x, p) => x + m._wk[p.p], 0) / n || 1;
       const avgAdr = m.players.reduce((x, p) => x + p.dd, 0) / n / roundsTotal || 1;
       const avgKast = m.players.reduce((x, p) => x + m._extra[p.p].kast, 0) / n / roundsTotal || 1;
-      const weight = Math.min(1, roundsTotal / 20);
+      // Sadece yarıda kalan maçlar oynanan raund oranında sayılır. Biten maçta (13-2 gibi tek taraflı olsa da,
+      // FF ile bitse de) kısalık zaferin büyüklüğünü gösterir; puan küçültülmez.
+      const weight = m.completed && winner ? 1 : Math.min(1, roundsTotal / 20);
       m._ratingDelta = {};
       m._impact = {};
       const teamAvg = {};
