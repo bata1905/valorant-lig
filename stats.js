@@ -296,8 +296,8 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
       const avgAdr = m.players.reduce((x, p) => x + p.dd, 0) / n / roundsTotal || 1;
       const avgKast = m.players.reduce((x, p) => x + m._extra[p.p].kast, 0) / n / roundsTotal || 1;
       const avgRc = m.players.reduce((x, p) => x + m._extra[p.p].rc, 0) / n / roundsTotal;
-      // Clutch katkısı: lobi ortalamasından fark, raund başına 0.06 puan = 1 birim; ±3 birimle sınırlı
-      const rcRel = (pid) => 1 + Math.max(-3, Math.min(3, (m._extra[pid].rc / roundsTotal - avgRc) / 0.06));
+      // Clutch katkısı: lobi ortalamasından fark, raund başına 0.2 puan = 1 birim; tek maçta ±1.5 birimle sınırlı (en fazla ±15 lig puanı)
+      const rcRel = (pid) => 1 + Math.max(-1.5, Math.min(1.5, (m._extra[pid].rc / roundsTotal - avgRc) / 0.2));
       // Sadece yarıda kalan maçlar oynanan raund oranında sayılır. Biten maçta (13-2 gibi tek taraflı olsa da,
       // FF ile bitse de) kısalık zaferin büyüklüğünü gösterir; puan küçültülmez.
       const weight = m.completed && winner ? 1 : Math.min(1, roundsTotal / 20);
