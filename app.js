@@ -222,7 +222,7 @@ async function init() {
     app.innerHTML = '<div class="loading">Veri henüz yok. Toplayıcı ilk kez çalıştığında burada görünecek.</div>';
     return;
   }
-  S.st = V.compute(S.data.matches, { minGames: S.cfg.league_min_games || 3 });
+  S.st = V.compute(S.data.matches, { minGames: S.cfg.league_min_games || 10 });
   // Kaydedilmemiş maçlardaki anlar (Riot yarıda kalan maçı kaydetmediğinde):
   // config.json "manual_events": [{"player": "isim#tag", "type": "clutch", "vs": 3, "won": true, "date": "2026-12-06", "note": "..."}]
   // Sadece clutch sayılarına ve rozetlere eklenir; lig puanı ve etki değişmez.
@@ -353,7 +353,7 @@ function vHome() {
   ];
   app.innerHTML = `${board}${last ? awardsHtml(last, lm) : ''}
     <h1>Sıralama</h1>
-    <p class="lead">Sıralama <b>güce</b> göre: maç başına ne kadar iyi oynadığın (kill en ağırlıklı, güçlü birini öldürmek daha değerli; hasar, KAST ve ilk kan da sayılır). Az maç oynayanlardan belirsizlik payı düşülür, kendini kanıtladıkça kalkar. Böylece çok oynayan sadece çok oynadığı için, az oynayan da şans eseri iyi bir geceyle öne geçemez. Lig puanı ise maçlar boyunca biriken puan; güçlü takımı yenmek orada bonus getirir. Sıralamaya girmek için ${S.cfg.league_min_games || 5} maç gerekir.</p>
+    <p class="lead">Sıralama <b>güce</b> göre: maç başına ne kadar iyi oynadığın (kill en ağırlıklı, güçlü birini öldürmek daha değerli; hasar, KAST ve ilk kan da sayılır). Az maç oynayanlardan belirsizlik payı düşülür, kendini kanıtladıkça kalkar. Böylece çok oynayan sadece çok oynadığı için, az oynayan da şans eseri iyi bir geceyle öne geçemez. Lig puanı ise maçlar boyunca biriken puan; güçlü takımı yenmek orada bonus getirir. Sıralamaya girmek için ${S.cfg.league_min_games || 10} maç gerekir. 15 maçtan az oynayanın lig puanı 1000'e doğru çekilir (5 maçta farkın üçte biri, 10 maçta üçte ikisi sayılır), 15 maçta tam sayılır.</p>
     <div class="card tight" id="tbl">${table('lb', cols, rows, { sort: 'rank', rowCls: (p) => (p.league ? '' : 'guest'), href: (p) => '#/oyuncu/' + p.puuid })}</div>`;
   wireTables(vHome);
 }
@@ -583,7 +583,7 @@ function radar(at) {
   </svg>`;
 }
 function fmProfile(p) {
-  if (!p.league) return `<div class="card muted">Özellik kartı için en az ${S.cfg.league_min_games || 3} maç gerekiyor.</div>`;
+  if (!p.league) return `<div class="card muted">Özellik kartı için en az ${S.cfg.league_min_games || 10} maç gerekiyor.</div>`;
   const at = attrTable()[p.puuid];
   const last = (p.impHist || []).slice(-6);
   const avgR = (p.impHist || []).reduce((x, h) => x + matchRating(h.v), 0) / Math.max(1, (p.impHist || []).length);

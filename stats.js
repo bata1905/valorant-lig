@@ -433,6 +433,9 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
       s.fbPct = s.fb + s.fd ? (100 * s.fb) / (s.fb + s.fd) : null;
       s.impact = (s.impactSum || 0) / Math.max(1, s.games);
       s.league = s.games >= minGames;
+      // Az maçlı oyuncunun lig puanı 1000'e doğru çekilir: 15 maçta tam sayılır (5 maç = farkın üçte biri)
+      s.ratingRaw = s.rating;
+      if (s.games < 15) s.rating = START_RATING + (s.rating - START_RATING) * (s.games / 15);
       let nem = null, vic = null;
       for (const [q, v] of Object.entries(s.deathsBy)) if (!nem || v.total > nem.n) nem = { p: q, n: v.total };
       for (const [q, v] of Object.entries(s.killsOn)) if (!vic || v.total > vic.n) vic = { p: q, n: v.total };
