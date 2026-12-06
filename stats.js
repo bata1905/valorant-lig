@@ -125,7 +125,7 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
         mp.g++; mp.k += p.k; mp.d += p.d; mp.score += p.sc; mp.rounds += roundsTotal;
         const acs = p.sc / roundsTotal;
         m._acs[p.p] = acs;
-        m._extra[p.p] = { fb: 0, fd: 0, kast: 0, k3: 0, k4: 0, aces: 0, clutch: 0, untraded: 0, iso: 0, critFd: 0, critTxt: null, clutchLost: 0, rc: 0 };
+        m._extra[p.p] = { fb: 0, fd: 0, kast: 0, k3: 0, k4: 0, aces: 0, clutch: 0, untraded: 0, iso: 0, critFd: 0, critTxt: null, clutchLost: 0, rc: 0, sold: 0 };
         records.push({ type: 'kills', val: p.k, p: p.p, m: m.id });
         records.push({ type: 'acs', val: acs, p: p.p, m: m.id });
         records.push({ type: 'dmg', val: p.dd, p: p.p, m: m.id });
@@ -245,7 +245,7 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
             if (clutchOf[t]) continue;
             const enemiesAlive = Object.keys(alive).filter((x) => x !== t).reduce((s, x) => s + alive[x].size, 0);
             if (alive[t].size === 1 && enemiesAlive >= 1 && teamSize[t] > 1) {
-              clutchOf[t] = { p: [...alive[t]][0], vs: enemiesAlive };
+              clutchOf[t] = { p: [...alive[t]][0], vs: enemiesAlive, foes: Object.keys(alive).filter((x) => x !== t).flatMap((x) => [...alive[x]]) };
             }
           }
         }
@@ -253,7 +253,10 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
           const c = clutchOf[t];
           if (!P[c.p]) continue;
           P[c.p].clutchAtt++;
-          if (rd.w === t) { P[c.p].clutchWon++; m._extra[c.p].clutch++; m._extra[c.p].rc += CLUTCH_PTS[Math.min(5, c.vs)]; if (c.vs >= 3) P[c.p].clutchBig++; }
+          if (rd.w === t) { P[c.p].clutchWon++; m._extra[c.p].clutch++; m._extra[c.p].rc += CLUTCH_PTS[Math.min(5, c.vs)]; if (c.vs >= 3) P[c.p].clutchBig++;
+            // Sayı üstünlüğüyle raundu kaptıranlar (2v1, 3v1...): hayatta kalan her rakip clutch değerinin yarısı kadar eksi alır
+            if (c.vs >= 2) c.foes.forEach((f) => { if (m._extra[f]) { m._extra[f].rc -= CLUTCH_PTS[Math.min(5, c.vs)] / 2; m._extra[f].sold++; if (P[f]) P[f].clutchSold = (P[f].clutchSold || 0) + 1; } });
+          }
           else m._extra[c.p].clutchLost++;
         }
         // Ekonomi: oyuncunun kendi kıyafet değerine göre raund türü
@@ -293,8 +296,8 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
       const avgAdr = m.players.reduce((x, p) => x + p.dd, 0) / n / roundsTotal || 1;
       const avgKast = m.players.reduce((x, p) => x + m._extra[p.p].kast, 0) / n / roundsTotal || 1;
       const avgRc = m.players.reduce((x, p) => x + m._extra[p.p].rc, 0) / n / roundsTotal;
-      // Raund katkısı lobi ortalamasına oranla; az olaylı maçlarda patlamasın diye küçük bir taban eklenir, en fazla 3 kat
-      const rcRel = (pid) => Math.min(4, (m._extra[pid].rc / roundsTotal + 0.03) / (avgRc + 0.03));
+      // Clutch katkısı: lobi ortalamasından fark, raund başına 0.06 puan = 1 birim; ±3 birimle sınırlı
+      const rcRel = (pid) => 1 + Math.max(-3, Math.min(3, (m._extra[pid].rc / roundsTotal - avgRc) / 0.06));
       // Sadece yarıda kalan maçlar oynanan raund oranında sayılır. Biten maçta (13-2 gibi tek taraflı olsa da,
       // FF ile bitse de) kısalık zaferin büyüklüğünü gösterir; puan küçültülmez.
       const weight = m.completed && winner ? 1 : Math.min(1, roundsTotal / 20);
@@ -328,7 +331,7 @@ const RATING_SCALE = 50; // lobi ortalamasının %10 üstü = +5 puan
           dmg: RATING_SCALE * 0.22 * (p.dd / roundsTotal / avgAdr - 1),
           kast: RATING_SCALE * 0.11 * (e.kast / roundsTotal / avgKast - 1),
           fb: RATING_SCALE * 0.07 * ((3 * (e.fb - e.fd)) / roundsTotal),
-          rc: RATING_SCALE * 0.12 * (rcRel(p.p) - 1), clutchN: e.clutch, rcPts: e.rc,
+          rc: RATING_SCALE * 0.12 * (rcRel(p.p) - 1), clutchN: e.clutch, soldN: e.sold, rcPts: e.rc,
           win: winPart, won: p.team === winner, prob: m._winProb[p.team], completed: !!(m.completed && winner),
           raw, clamped: Math.max(-40, Math.min(40, raw)), weight, total: delta, rounds: roundsTotal,
           k: p.k, fbN: e.fb, fdN: e.fd, adr: p.dd / roundsTotal, avgAdr, kastPct: (100 * e.kast) / roundsTotal, avgKastPct: 100 * avgKast,
