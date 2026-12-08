@@ -362,6 +362,9 @@ function vHome() {
 function vPlayer(id) {
   const p = P(id);
   if (!p) return (app.innerHTML = '<div class="loading">Oyuncu bulunamadı.</div>');
+  // config.json "hidden_profiles": ["isim#tag"]: ceza olarak profil sayfası gizlenir (sıralama ve maçlar etkilenmez)
+  const hid = (S.cfg.hidden_profiles || []).some((k) => k.toLowerCase() === (p.name + '#' + p.tag).toLowerCase() || k.toLowerCase() === p.name.toLowerCase());
+  if (hid) return (app.innerHTML = `<div class="card" style="text-align:center;padding:48px 20px"><div style="font-size:48px">🔒</div><h1 style="margin:12px 0 6px">${esc(p.name)}</h1><div class="muted">Bu profil ceza olarak gizlendi.</div></div>`);
   const rank = leaguePlayers().findIndex((x) => x.puuid === id) + 1;
   const badges = playerBadges(p);
   const others = allPlayers().filter((q) => q.puuid !== id);
