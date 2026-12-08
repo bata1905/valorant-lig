@@ -23,6 +23,8 @@ const pLink = (id, withImg) => {
 const safe = (id) => V.ovrSafe(S.st.players, id);
 const ovrCls = (v) => (v >= 85 ? 'o4' : v >= 75 ? 'o3' : v >= 65 ? 'o2' : 'o1');
 const leaguePlayers = () => Object.values(S.st.players).filter((p) => p.league).sort((a, b) => safe(b.puuid) - safe(a.puuid));
+// config.json "hidden_profiles": ["isim#tag"]: geçici ceza, oyuncu sıralama tablosunda ve "ligin lideri" kartında görünmez (hesaplar değişmez)
+const isHidden = (p) => (S.cfg.hidden_profiles || []).some((k) => k.toLowerCase() === (p.name + '#' + p.tag).toLowerCase() || k.toLowerCase() === p.name.toLowerCase());
 const allPlayers = () => Object.values(S.st.players).sort((a, b) => b.games - a.games);
 const matchById = (id) => S.st.matches.find((m) => m.id === id);
 const formHtml = (f) => `<span class="form">${f.slice(-8).map((x) => `<i class="${x}"></i>`).join('')}</span>`;
@@ -302,7 +304,7 @@ function vHome() {
   const last = nights[nights.length - 1];
   const lm = S.st.nights[last] || [];
   const lastMatch = lm[lm.length - 1];
-  const leader = leaguePlayers()[0];
+  const leader = leaguePlayers().filter((p) => !isHidden(p))[0];
   const board = last ? `<section class="board" aria-label="Son gece">
       <div>
         <div class="night-title">Son gece, ${esc(nightTR(last))}</div>
@@ -322,11 +324,11 @@ function vHome() {
       <div class="verdicts">${verdictHtml(lastMatch)}</div>
     </section>` : '';
 
-  const rows = allPlayers().filter((p) => p.games > 0);
+  const rows = allPlayers().filter((p) => p.games > 0 && !isHidden(p));
   // Sadece son gece oynayanların puan değişimi gösterilir
   const nightDelta = {};
   lm.forEach((m) => Object.entries(m._ratingDelta || {}).forEach(([id, d]) => (nightDelta[id] = (nightDelta[id] || 0) + d)));
-  const lp = leaguePlayers();
+  const lp = leaguePlayers().filter((p) => !isHidden(p));
   const rankOf = {}; lp.forEach((p, i) => (rankOf[p.puuid] = i + 1));
   const maxImp = Math.max(...rows.map((p) => p.impact || 0), 1);
   const cols = [
@@ -362,9 +364,6 @@ function vHome() {
 function vPlayer(id) {
   const p = P(id);
   if (!p) return (app.innerHTML = '<div class="loading">Oyuncu bulunamadı.</div>');
-  // config.json "hidden_profiles": ["isim#tag"]: ceza olarak profil sayfası gizlenir (sıralama ve maçlar etkilenmez)
-  const hid = (S.cfg.hidden_profiles || []).some((k) => k.toLowerCase() === (p.name + '#' + p.tag).toLowerCase() || k.toLowerCase() === p.name.toLowerCase());
-  if (hid) return (app.innerHTML = `<div class="card" style="text-align:center;padding:48px 20px"><div style="font-size:48px">🔒</div><h1 style="margin:12px 0 6px">${esc(p.name)}</h1><div class="muted">Bu profil ceza olarak gizlendi.</div></div>`);
   const rank = leaguePlayers().findIndex((x) => x.puuid === id) + 1;
   const badges = playerBadges(p);
   const others = allPlayers().filter((q) => q.puuid !== id);
