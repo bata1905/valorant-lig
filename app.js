@@ -239,6 +239,11 @@ async function init() {
       p.kpr = p.kills / Math.max(1, p.rounds);
     }
   });
+  // config.json "league_exempt": ["isim#tag"]: maç sayısı şartı olmadan sıralamaya girer
+  (S.cfg.league_exempt || []).forEach((key) => {
+    const p = Object.values(S.st.players).find((q) => (q.name + '#' + q.tag).toLowerCase() === key.toLowerCase() || q.name.toLowerCase() === key.toLowerCase());
+    if (p) p.league = true;
+  });
   S._attrs = null; S._nightAw = null;
   // Elle güç düzeltmesi: "isim#tag" -> OVR farkı (ör. pingli oynadığı dönem yüzünden düşük görünen oyuncu)
   const adj = {};
