@@ -6,7 +6,7 @@ const GLOSSARY = {
   'genel güç': ['Genel güç (OVR)', 'FIFA\'daki genel reyting gibi tek bir sayı. Oyuncunun tüm maçlardaki ortalama Etki\'sinden hesaplanır: 70 lig ortalaması, 99 en yüksek. Çok az maçı olanlar ortalamaya (70) doğru çekilir ki tek iyi gece bir oyuncuyu yıldız yapmasın.'],
   'genel güç (ovr)': 'genel güç',
   'ovr': 'genel güç',
-  'lig puanı': ['Lig puanı', 'Satranç Elo\'su gibi maçtan maça biriken puan. Herkes 1000 ile başlar. Her maçta lobi ortalamasından iyi oynayan puan kazanır, kötü oynayan kaybeder. Kazanmak küçük bir bonus getirir: güçlü görülen takımı yenen daha çok, favoriyken kazanan daha az alır. Bir maçta en fazla ±40 puan değişir. Yarıda kalan maçlar oynanan raund oranında sayılır. Yanındaki küçük sayı son gece kazanılan veya kaybedilen puandır.'],
+  'lig puanı': ['Lig puanı', 'Satranç Elo\'su gibi maçtan maça biriken puan. Herkes 1000 ile başlar. Her maçtaki performansın yarısı lobi ortalamasıyla, yarısı oyuncunun kendi son 10 maçlık ortalamasıyla karşılaştırılır. Böylece zayıf oyuncu kendi seviyesinin üstünde oynayınca ödüllenir, güçlü oyuncu da kendi seviyesini tutturmazsa puan kaybeder. Kazanmak küçük bir bonus getirir: güçlü görülen takımı yenen daha çok, favoriyken kazanan daha az alır. Bir maçta en fazla ±40 puan değişir. Yarıda kalan maçlar oynanan raund oranında sayılır. Yanındaki küçük sayı son gece kazanılan veya kaybedilen puandır.'],
   'etki': ['Etki', 'Bir maçtaki performansın lobi ortalamasına oranı. 1.00 o maçtaki ortalama oyuncu demek, 1.30 ortalamanın %30 üstü. Beş şeyden oluşur: kill (%43, öldürülen oyuncu ne kadar iyiyse kill o kadar değerli), clutch\'lar (%20), raund başına hasar (%20), KAST (%10) ve ilk kan/ilk ölüm dengesi (%7). Clutch\'ın değeri adam farkıyla katlanır: 1v1 1 puan, 1v2 2, 1v3 3.5, 1v4 5, 1v5 7. Sayı üstünlüğündeyken raundu kaptıran takımda hayatta kalan her oyuncu bu değerin yarısı kadar eksi alır (1v3 kaptırınca hayatta kalan 3 kişi -1.75). Bu puanlar lobi ortalamasıyla karşılaştırılır. Takımın kazanıp kaybetmesi Etki\'yi değiştirmez, kötü takıma düşen oyuncu cezalandırılmaz.'],
   'ort. etki': 'etki',
   'gidişat': ['Gidişat', 'Lig puanının maç maç nasıl değiştiğini gösteren küçük grafik. Yukarı gidiyorsa oyuncu son maçlarda puan topluyor demektir.'],
@@ -151,13 +151,14 @@ function showRatingBreakdown(mid, pid, anchor) {
   const row = (l, v, why) => `<div class="rb-row"><span>${l}<small>${why}</small></span>${sg(v)}</div>`;
   const perf = r.kill + r.dmg + r.kast + r.fb + (r.rc || 0);
   let html = `<div class="gl-t">${esc(nm(pid))}: ${r.total >= 0 ? '+' : ''}${f1(r.total)} puan</div><div class="gl-b">
-    <div class="rb-h">Performans (lobi ortalamasına göre)</div>
+    <div class="rb-h">Performans (yarısı lobiye, yarısı kendi ortalamana göre)</div>
     ${row('Kill', r.kill, `${r.k} kill, öldürülenlerin gücüne göre ağırlıklı`)}
     ${row('Hasar', r.dmg, `raund başı ${f0(r.adr)}, lobi ortalaması ${f0(r.avgAdr)}`)}
     ${row('KAST', r.kast, `%${f0(r.kastPct)}, lobi ortalaması %${f0(r.avgKastPct)}`)}
     ${row('İlk kan / ilk ölüm', r.fb, `${r.fbN} ilk kan, ${r.fdN} ilk ölüm`)}
     ${row('Clutch', r.rc || 0, `${r.clutchN || 0} clutch kazandı${r.soldN ? `, ${r.soldN} kez sayı üstünlüğünde raundu kaptırdı` : ''} (net ${f1(r.rcPts || 0)} clutch puanı), lobiye göre`)}
-    <div class="rb-row rb-sum"><span>Performans toplamı</span>${sg(perf)}</div>
+    ${r.own != null ? row('Kendi ortalamana göre', r.own, `bu maç etki ${f2(r.impact)}, son maçlardaki ortalaman ${f2(r.ownAvg)}`) : ''}
+    <div class="rb-row rb-sum"><span>Performans toplamı</span>${sg(perf + (r.own || 0))}</div>
     <div class="rb-h">Sonuç</div>
     ${r.completed ? row(r.won ? 'Galibiyet bonusu' : 'Mağlubiyet', r.win, `maç öncesi kazanma şansı %${Math.round(100 * r.prob)}${r.won ? ', ne kadar az şans o kadar çok bonus' : ', favoriyken kaybetmek daha çok götürür'}`) : '<div class="rb-row"><span>Yarıda kalan maç<small>galibiyet bonusu yok</small></span><b>0</b></div>'}`;
   if (r.clamped !== r.raw) html += row('Sınır', r.clamped - r.raw, 'bir maçta en fazla ±40 puan');
