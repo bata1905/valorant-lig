@@ -220,6 +220,12 @@ async function init() {
     applyAliases(d.matches, cfg.aliases || {});
     applyMatchSwaps(d.matches, cfg.match_swaps || {});
     d.matches = applyMatchMerges(d.matches, cfg.match_merges || []);
+    // Riot, Chamber ve Neon'un silah gibi çalışan yeteneklerine isim vermiyor ("Diğer"). Ajana göre adlandırılır:
+    // Chamber = Headhunter (tabanca sayılır; ulti Tour de Force da aynı şekilde geldiği için ayrılamaz), Neon = Overdrive
+    d.matches.forEach((m) => {
+      const ag = {}; m.players.forEach((p) => (ag[p.p] = p.ag));
+      m.kills.forEach((k) => { if (k.w === 'Diğer' && k.wt === 'Weapon') { if (ag[k.k] === 'Chamber') k.w = 'Headhunter'; else if (ag[k.k] === 'Neon') k.w = 'Overdrive'; } });
+    });
   } catch (e) {
     app.innerHTML = '<div class="loading">Veri henüz yok. Toplayıcı ilk kez çalıştığında burada görünecek.</div>';
     return;
@@ -486,7 +492,7 @@ function weaponName(w) {
 
 
 // ---------- FM tarzı profil ----------
-const PISTOLS = ['Classic', 'Shorty', 'Frenzy', 'Ghost', 'Sheriff'];
+const PISTOLS = ['Classic', 'Shorty', 'Frenzy', 'Ghost', 'Sheriff', 'Headhunter'];
 const LONG = ['Operator', 'Marshal', 'Outlaw', 'Guardian'];
 function rawAttrs(p, ctx = { ast: 0.26, kast: 70 }) {
   const r = Math.max(1, p.rounds), k = Math.max(1, p.kills), d = Math.max(1, p.deaths);
@@ -521,7 +527,7 @@ const ATTR_GROUPS = [
 ];
 const ATTR_HELP = {
   'Nişancılık': 'Kafa vuruşu yüzdesi', 'Öldürücülük': 'Raund başına kill', 'Hasar': 'Raund başına hasar',
-  'Uzun menzil': 'Operator, Marshal, Outlaw ve Guardian ile alınan kill payı', 'Tabanca': 'Tabancalarla alınan kill payı',
+  'Uzun menzil': 'Operator, Marshal, Outlaw ve Guardian ile alınan kill payı', 'Tabanca': 'Tabancalarla alınan kill payı (Chamber\'ın Headhunter\'ı dahil)',
   'Giriş': 'Raund başına ilk kan', 'Soğukkanlılık': 'Clutch kazanma oranı', 'Hayatta kalma': 'Raund başına ne kadar az öldüğü',
   'Pozisyon alma': 'Takımından uzakta yalnız ölmeme', 'Sinsilik': 'Bir köşede en az 8 sn bekleyip aldığı (kamp) kill payı',
   'Takım oyunu': 'Asist ve KAST birlikte: kill almasan da raunda katkı yapıyor musun', 'KAST': 'Katkı yaptığı raund yüzdesi', 'Destek bekleme': 'Ölümlerinin ne kadarının intikamı alındığı',
