@@ -221,10 +221,17 @@ async function init() {
     applyMatchSwaps(d.matches, cfg.match_swaps || {});
     d.matches = applyMatchMerges(d.matches, cfg.match_merges || []);
     // Riot, Chamber ve Neon'un silah gibi çalışan yeteneklerine isim vermiyor ("Diğer"). Ajana göre adlandırılır:
-    // Chamber = Headhunter (tabanca sayılır; ulti Tour de Force da aynı şekilde geldiği için ayrılamaz), Neon = Overdrive
+    // Chamber = Headhunter (tabanca sayılır) ya da ulti Tour de Force (Operator sayılır), Neon = Overdrive
+    // config.json "tour_de_force": {maçId: [[raund, ms], ...]}: Tracker'dan alınan Chamber ulti kill'leri, Operator sayılır
+    const tdf = cfg.tour_de_force || {};
     d.matches.forEach((m) => {
       const ag = {}; m.players.forEach((p) => (ag[p.p] = p.ag));
-      m.kills.forEach((k) => { if (k.w === 'Diğer' && k.wt === 'Weapon') { if (ag[k.k] === 'Chamber') k.w = 'Headhunter'; else if (ag[k.k] === 'Neon') k.w = 'Overdrive'; } });
+      const ult = new Set((tdf[m.id] || []).map(([r, t]) => r + '|' + t));
+      m.kills.forEach((k) => {
+        if (k.w !== 'Diğer' || k.wt !== 'Weapon') return;
+        if (ag[k.k] === 'Chamber') k.w = ult.has(k.r + '|' + k.t) ? 'Operator' : 'Headhunter';
+        else if (ag[k.k] === 'Neon') k.w = 'Overdrive';
+      });
     });
   } catch (e) {
     app.innerHTML = '<div class="loading">Veri henüz yok. Toplayıcı ilk kez çalıştığında burada görünecek.</div>';
