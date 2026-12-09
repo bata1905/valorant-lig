@@ -80,5 +80,8 @@
       "as": "ataarslan"
     }
   ],
-  "hidden_profiles": []
+  "hidden_profiles": [],
+  "league_exempt": [
+    "craxs#1905"
+  ]
 }
